@@ -14,6 +14,10 @@ juce::AudioDeviceManager* deviceManager();
 // the app creates the processor, before JUCE restores it.
 void forgetLastState();
 
+// On Linux (Zynthian), switch the device manager to JACK when available so
+// audio joins the system graph. No-op on macOS / when JACK is missing.
+void preferJack();
+
 // Decides when the app must ask again for the output's rate. JUCE keeps the
 // rate it asked for when CoreAudio accepts the request without applying it: a
 // Bluetooth headset in call mode stays at 16 kHz while JUCE goes on at 44.1 kHz,

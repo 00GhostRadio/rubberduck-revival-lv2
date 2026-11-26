@@ -121,9 +121,19 @@ RubberDuckProcessor::RubberDuckProcessor()
     // output (looked at from half a second on, once JUCE has opened it).
     if (hasOwnTransport()) {
         standalone::forgetLastState();
+        standalone::preferJack();
         if (auto* devices = standalone::deviceManager())
             outputFollower = std::make_unique<standalone::OutputFollower>(*devices);
     }
+#if defined(__linux__)
+    else {
+        // Shared-code builds sometimes construct before wrapperType is Standalone;
+        // still try JACK once the holder exists (OutputFollower also retries).
+        standalone::preferJack();
+        if (auto* devices = standalone::deviceManager())
+            outputFollower = std::make_unique<standalone::OutputFollower>(*devices);
+    }
+#endif
 }
 
 bool RubberDuckProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -200,8 +210,82 @@ void RubberDuckProcessor::readParameters()
     engineV1.rangeEnd = paramInt(pRangeEnd);
 }
 
+namespace {
+
+void applyCc(juce::AudioProcessorValueTreeState& apvts, const char* id, int cc, float min, float max)
+{
+    if (auto* p = apvts.getParameter(id)) {
+        const float v = juce::jmap(static_cast<float>(cc), 0.0f, 127.0f, min, max);
+        p->setValueNotifyingHost(p->convertTo0to1(v));
+    }
+}
+
+void applyChoice(juce::AudioProcessorValueTreeState& apvts, const char* id, int index)
+{
+    if (auto* p = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(id))) {
+        const int n = p->choices.size();
+        if (n <= 0)
+            return;
+        const int i = juce::jlimit(0, n - 1, index);
+        p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(i)));
+    }
+}
+
+void applyToggle(juce::AudioProcessorValueTreeState& apvts, const char* id, int cc)
+{
+    if (auto* p = apvts.getParameter(id))
+        p->setValueNotifyingHost(cc >= 64 ? 1.0f : 0.0f);
+}
+
+} // namespace
+
 void RubberDuckProcessor::handleMidi(const juce::MidiMessage& m)
 {
+    // Same CC map as the Zynthian "RubDuck (Standalone UI)" engine, so the
+    // encoders move these knobs.
+    if (m.isController()) {
+        const int cc = m.getControllerNumber();
+        const int v = m.getControllerValue();
+        switch (cc) {
+        case 74: applyCc(apvts, "cutoff", v, 0, 255); break;
+        case 71: applyCc(apvts, "resonance", v, 0, 255); break;
+        case 1: applyCc(apvts, "modulation", v, 0, 255); break;
+        case 77: applyCc(apvts, "squelch", v, 0, 255); break;
+        case 73: applyCc(apvts, "attack", v, 0, 255); break;
+        case 75: applyCc(apvts, "decay", v, 0, 255); break;
+        case 16: applyCc(apvts, "accent", v, 0, 255); break;
+        case 78: applyCc(apvts, "drive", v, 0, 255); break;
+        case 22: applyChoice(apvts, "osc1", v); break;
+        case 23: applyChoice(apvts, "osc2", v); break;
+        case 25: applyCc(apvts, "mix", v, 0, 255); break;
+        case 26: applyCc(apvts, "tune", v, -128, 127); break;
+        case 24: applyToggle(apvts, "osc2double", v); break;
+        case 79: applyToggle(apvts, "tweak", v); break;
+        case 80: applyToggle(apvts, "tweet", v); break;
+        case 81: applyToggle(apvts, "modification", v); break;
+        case 27: applyCc(apvts, "delaytime", v, 0, 255); break;
+        case 28: applyCc(apvts, "delaygain", v, 0, 255); break;
+        case 29: applyCc(apvts, "delayfeedback", v, 0, 255); break;
+        case 30: applyCc(apvts, "distgain", v, 0, 255); break;
+        case 7: applyCc(apvts, "volume", v, 0, 255); break;
+        case 31: applyCc(apvts, "distdrive", v, 0, 255); break;
+        case 36: applyChoice(apvts, "engine", v); break;
+        case 34: applyChoice(apvts, "source", v); break;
+        case 32:
+            if (auto* p = apvts.getParameter("pattern"))
+                p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(juce::jlimit(1, 16, v + 1))));
+            break;
+        case 33: applyChoice(apvts, "playmode", v); break;
+        case 35: applyChoice(apvts, "quantize", v); break;
+        case 37: applyChoice(apvts, "rangestart", v); break;
+        case 38: applyChoice(apvts, "rangeend", v); break;
+        case 39: applyToggle(apvts, "length32", v); break;
+        case 118: setTransportPlaying(v >= 64); break;
+        default: break;
+        }
+        return;
+    }
+
     const auto source = static_cast<Source>(paramInt(pSource));
     if (m.isProgramChange()) {
         if (m.getProgramChangeNumber() < rd::kNumPatterns) {

@@ -1,0 +1,7 @@
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://github.com/00GhostRadio/rubberduck-revival-lv2#rubduck>
+    a lv2:Plugin ;
+    lv2:binary <rubduck.so> ;
+    rdfs:seeAlso <rubduck.ttl> .

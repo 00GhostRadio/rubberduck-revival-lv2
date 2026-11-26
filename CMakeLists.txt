@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(RD_BUILD_PLUGIN "Build the JUCE plugin (AU/VST3/Standalone)" ON)
 option(RD_BUILD_TOOLS "Build command-line tools" ON)
+option(RD_BUILD_LV2 "Build the LV2 instrument (Zynthian / Jalv)" ON)
 
 # Engine: no dependencies. Bit-exactness relies on IEEE double intermediates
 # without fused multiply-add, so contraction is disabled explicitly (clang on
@@ -59,4 +60,8 @@ endif()
 
 if(RD_BUILD_PLUGIN)
     add_subdirectory(plugin)
+endif()
+
+if(RD_BUILD_LV2)
+    add_subdirectory(lv2)
 endif()

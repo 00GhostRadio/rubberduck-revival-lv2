@@ -1,0 +1,170 @@
+@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
+@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
+
+<https://github.com/00GhostRadio/rubberduck-revival-lv2#rubduck>
+    a lv2:Plugin , lv2:InstrumentPlugin ;
+    doap:name "RubDuck" ;
+    doap:license <http://opensource.org/licenses/GPL-3.0> ;
+    lv2:requiredFeature urid:map ;
+    lv2:optionalFeature lv2:hardRTCapable ;
+    rdfs:comment """
+Re-creation of d-lusion Rubber Duck H3O+ (v1.02 / v2.12 engines) as LV2 for
+Linux hosts such as Zynthian. MIDI notes mode or internal pattern sequencer.
+""" ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 0 ;
+        lv2:symbol "out_l" ;
+        lv2:name "Audio Out L"
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ;
+        lv2:symbol "out_r" ;
+        lv2:name "Audio Out R"
+    ] , [
+        a lv2:InputPort , atom:AtomPort ;
+        atom:bufferType atom:Sequence ;
+        atom:supports midi:MidiEvent ;
+        lv2:index 2 ;
+        lv2:symbol "midi_in" ;
+        lv2:name "MIDI In"
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 3 ;
+        lv2:symbol "volume" ;
+        lv2:name "Volume" ;
+        lv2:default 128 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 4 ;
+        lv2:symbol "cutoff" ;
+        lv2:name "Cutoff" ;
+        lv2:default 128 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 5 ;
+        lv2:symbol "resonance" ;
+        lv2:name "Resonance" ;
+        lv2:default 64 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 6 ;
+        lv2:symbol "accent" ;
+        lv2:name "Accent" ;
+        lv2:default 204 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 7 ;
+        lv2:symbol "tune" ;
+        lv2:name "Tune" ;
+        lv2:default 0 ;
+        lv2:minimum -128 ;
+        lv2:maximum 127 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 8 ;
+        lv2:symbol "decay" ;
+        lv2:name "Decay" ;
+        lv2:default 128 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 9 ;
+        lv2:symbol "attack" ;
+        lv2:name "Attack" ;
+        lv2:default 255 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 10 ;
+        lv2:symbol "engine" ;
+        lv2:name "Engine" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "V1 (1.02)" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "V2 (2.12)" ; rdf:value 1 ]
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 11 ;
+        lv2:symbol "source" ;
+        lv2:name "Source" ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Patterns" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "MIDI notes" ; rdf:value 1 ]
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 12 ;
+        lv2:symbol "pattern" ;
+        lv2:name "Pattern" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 15 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 13 ;
+        lv2:symbol "play" ;
+        lv2:name "Play (patterns)" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:integer , lv2:toggled
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 14 ;
+        lv2:symbol "bpm" ;
+        lv2:name "BPM" ;
+        lv2:default 120 ;
+        lv2:minimum 60 ;
+        lv2:maximum 250 ;
+        units:unit units:bpm
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 15 ;
+        lv2:symbol "modulation" ;
+        lv2:name "Env→Cutoff" ;
+        lv2:default 128 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 16 ;
+        lv2:symbol "dist_gain" ;
+        lv2:name "Distortion" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 255 ;
+        lv2:portProperty lv2:integer
+    ] .

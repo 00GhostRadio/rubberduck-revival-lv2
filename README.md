@@ -29,6 +29,7 @@ synchro au tempo et au transport.
 | Format `.h30` (v1 à v4), lecture et écriture | fait |
 | Moteurs sonores C++ portables v1.02 et v2.12 | fait — identiques au bit près aux originaux |
 | Plugin AU / VST3 / Standalone (JUCE 9) | fait — testé dans Ableton Live 12 (v2.12) |
+| Instrument LV2 (Jalv / Zynthian) | fait — voir [docs/ZYNTHIAN.md](docs/ZYNTHIAN.md) |
 
 ## Compiler et installer sur Mac
 
@@ -158,10 +159,12 @@ cmake -S . -B build -DRD_CONTENT_DIR="/chemin/vers/RubberDuck_H3O_2.12/content" 
 
 - `core/` : moteur sonore en C++ pur, sans dépendance.
 - `plugin/` : plugin JUCE (processeur, interface, éditeur de pas).
+- `lv2/` : wrapper LV2 autour de `core/` (bundle `rubduck.lv2` pour Zynthian / Jalv).
 - `tools/rdrender` : rendu d'un `.h30` en WAV ; `tools/rdcheck` : contrôle bit à bit.
 - `tools/oracle` : bancs de test qui exécutent les routines des exécutables d'origine sous Wine.
 - `tests/` : patterns synthétiques et empreintes calculées par l'original, tests du plugin.
 - `docs/reverse-engineering.md` : tout ce qui a été compris du logiciel d'origine.
+- `docs/ZYNTHIAN.md` : compilation et install LV2 sur Zynthian (aarch64).
 
 ## Fichiers d'origine et licences
 

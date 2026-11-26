@@ -11,6 +11,7 @@
 #endif
 
 #include <cmath>
+#include <cstdio>
 #include <vector>
 
 namespace standalone {
@@ -111,6 +112,44 @@ void forgetLastState()
 #endif
 }
 
+void preferJack()
+{
+#if defined(__linux__)
+#if ! JucePlugin_Build_Standalone
+    return;
+#else
+    auto* devices = deviceManager();
+    if (devices == nullptr) {
+        std::fprintf(stderr, "preferJack: no deviceManager yet\n");
+        std::fflush(stderr);
+        return;
+    }
+    const auto& types = devices->getAvailableDeviceTypes();
+    bool hasJack = false;
+    for (int i = 0; i < types.size(); ++i)
+        if (auto* t = types.getUnchecked(i); t != nullptr && t->getTypeName() == "JACK")
+            hasJack = true;
+    if (!hasJack) {
+        std::fprintf(stderr, "preferJack: JACK device type not listed (is JUCE_JACK=1?)\n");
+        std::fflush(stderr);
+        return;
+    }
+    if (devices->getCurrentAudioDeviceType() == "JACK" && devices->getCurrentAudioDevice() != nullptr)
+        return;
+    devices->setCurrentAudioDeviceType("JACK", true);
+    // Re-open so the JACK client appears in the Zynthian graph.
+    const auto err = devices->initialise(0, 2, nullptr, true);
+    std::fprintf(stderr, "preferJack: type=%s device=%s err=%s\n",
+                 devices->getCurrentAudioDeviceType().toRawUTF8(),
+                 devices->getCurrentAudioDevice() != nullptr
+                     ? devices->getCurrentAudioDevice()->getName().toRawUTF8()
+                     : "(none)",
+                 err.toRawUTF8());
+    std::fflush(stderr);
+#endif
+#endif
+}
+
 OutputFollower::OutputFollower(juce::AudioDeviceManager& m) : manager(m)
 {
     startTimer(500);
@@ -135,6 +174,9 @@ double RateCheck::look(const juce::String& device, double believed, double real)
 
 void OutputFollower::timerCallback()
 {
+#if defined(__linux__)
+    preferJack();
+#endif
     followOutput();
     matchRate();
 }

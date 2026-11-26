@@ -17,6 +17,8 @@ reference/
 
 .DS_Store
 build-oracle/
+__pycache__/
+*.pyc
 
 # Distribution image (scripts/make_dmg.sh)
 dist/

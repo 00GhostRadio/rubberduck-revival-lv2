@@ -18,7 +18,16 @@ if(APPLE)
     set(RD_FORMATS AU VST3 Standalone)
     option(RD_INSTALL_PLUGINS "Copy AU/VST3 into ~/Library/Audio/Plug-Ins after building" ON)
 else()
-    set(RD_FORMATS VST3 Standalone)
+    # Zynthian / Linux: Standalone for VNC UI; VST3 optional (heavy). LV2 UI via JUCE later.
+    option(RD_BUILD_VST3 "Build VST3 on non-Apple platforms" OFF)
+    option(RD_BUILD_JUCE_LV2 "Build JUCE LV2 (with editor UI) on Linux" OFF)
+    set(RD_FORMATS Standalone)
+    if(RD_BUILD_VST3)
+        list(APPEND RD_FORMATS VST3)
+    endif()
+    if(RD_BUILD_JUCE_LV2)
+        list(APPEND RD_FORMATS LV2)
+    endif()
     option(RD_INSTALL_PLUGINS "Copy the VST3 into the user plug-in folder after building" OFF)
 endif()
 
@@ -30,6 +39,7 @@ juce_add_plugin(RubberDuckRevival
     PLUGIN_MANUFACTURER_CODE Rdrv
     PLUGIN_CODE Rdh3
     FORMATS ${RD_FORMATS}
+    LV2URI "https://github.com/00GhostRadio/rubberduck-revival-lv2#rubduck"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
@@ -67,6 +77,10 @@ target_compile_definitions(RubberDuckRevival PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
+if(UNIX AND NOT APPLE)
+    # Zynthian / Linux: register as a JACK client (default JUCE_JACK=0).
+    target_compile_definitions(RubberDuckRevival PUBLIC JUCE_JACK=1)
+endif()
 
 target_link_libraries(RubberDuckRevival
     PRIVATE
@@ -80,6 +94,14 @@ target_link_libraries(RubberDuckRevival
 if(APPLE)
     # Keyboard layout lookup for the tracker-style note entry (KeyLayout.cpp).
     target_link_libraries(RubberDuckRevival PRIVATE "-framework Carbon")
+endif()
+
+# Zynthian pages: JUCE writes ungrouped parameters. Tag them after the TTL exists.
+if(TARGET RubberDuckRevival_LV2)
+    add_custom_command(TARGET RubberDuckRevival_LV2 POST_BUILD
+        COMMAND python3 "${CMAKE_SOURCE_DIR}/lv2/organize_zynthian_params.py"
+                "${CMAKE_CURRENT_BINARY_DIR}/RubberDuckRevival_artefacts/${CMAKE_BUILD_TYPE}/LV2/RubDuck.lv2/dsp.ttl"
+        VERBATIM)
 endif()
 
 # Headless processor tests (simulated host transport).
